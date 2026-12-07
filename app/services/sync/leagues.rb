@@ -30,6 +30,7 @@ module Sync
       teams_by_roster = teams.index_by(&:sleeper_roster_id)
       sync_history(league, teams_by_roster, week)
       sync_matchups(league, teams_by_roster, week)
+      sync_schedule(league, teams_by_roster, week)
       sync_trades(league, week)
       league
     end
@@ -91,6 +92,19 @@ module Sync
         matchup = league.matchups.find_or_initialize_by(team:, week:)
         matchup.update!(matchup_id: m["matchup_id"], points: m["points"].to_f,
                         starters: m["starters"] || [], players_points: m["players_points"] || {})
+      end
+    end
+
+    # Who plays whom in the rest of the regular season, for the playoff picture.
+    # The schedule is fixed, so a week is fetched once; scores come later.
+    def sync_schedule(league, teams_by_roster, week)
+      last = league.settings.fetch("playoff_week_start", 15).to_i - 1
+      known = league.matchups.where(week: (week + 1)..last).distinct.pluck(:week)
+      (((week + 1)..last).to_a - known).each do |future|
+        @client.matchups(league.sleeper_id, future).each do |m|
+          team = teams_by_roster[m["roster_id"]] or next
+          league.matchups.find_or_create_by!(team:, week: future) { _1.matchup_id = m["matchup_id"] }
+        end
       end
     end
 

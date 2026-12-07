@@ -11,7 +11,7 @@ module Nfl
       Rails.cache.fetch(CACHE_KEY, expires_in: 1.hour) { client.state }
     rescue Sleeper::Error
       # Offline: fall back to what we last synced, and don't retry on every page load.
-      fallback = { "season" => League.maximum(:season) || Date.current.year, "week" => Matchup.maximum(:week) || 1 }
+      fallback = { "season" => League.maximum(:season) || Date.current.year, "week" => Matchup.where("points > 0").maximum(:week) || 1 }
       Rails.cache.write(CACHE_KEY, fallback, expires_in: 5.minutes)
       fallback
     end

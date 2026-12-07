@@ -28,6 +28,8 @@ module SleeperStubs
         stub_sleeper("/league/#{id}/matchups/#{w}", "matchups_#{id}_#{w}.json")
         stub_sleeper("/league/#{id}/transactions/#{w}", "transactions_#{id}_#{w}.json")
       end
+      # Future weeks: reuse week 1's pairings (the schedule only needs matchup_id).
+      ((week + 1)..14).each { |w| stub_sleeper("/league/#{id}/matchups/#{w}", "matchups_#{id}_1.json") }
     end
   end
 

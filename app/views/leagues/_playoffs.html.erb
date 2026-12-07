@@ -1,0 +1,66 @@
+<% picture = Standings::Playoffs.new(league).call %>
+<% if picture %>
+  <% pct = ->(v) { v >= 99.95 ? "100%" : v < 0.5 && v.positive? ? "<1%" : "#{v.round}%" } %>
+  <% goal = picture.target == :bye ? "the bye" : "the playoffs" %>
+  <div class="bg-white rounded-lg shadow p-4">
+    <h2 class="font-bold mb-1">Playoff picture
+      <span class="text-xs font-normal text-gray-500">top <%= picture.playoff_teams %> make it<%= ", top #{picture.byes} get a bye" if picture.byes.positive? %><%= " · #{pluralize(picture.weeks_left, "week")} left" if picture.weeks_left.positive? %></span>
+    </h2>
+
+    <div class="flex flex-wrap items-center gap-3 mb-3">
+      <% badge = { clinched_bye: [ "Clinched a bye", "bg-emerald-600" ], clinched: [ "Clinched playoffs", "bg-emerald-500" ],
+                   eliminated: [ "Eliminated", "bg-red-600" ], alive: [ "In the hunt", "bg-amber-500" ] }[picture.status] %>
+      <span class="rounded px-2 py-0.5 text-xs font-semibold text-white <%= badge[1] %>"><%= badge[0] %></span>
+      <span class="text-sm">Playoffs <strong><%= pct.(picture.mine.playoff_pct) %></strong></span>
+      <% if picture.byes.positive? %><span class="text-sm">Bye <strong><%= pct.(picture.mine.bye_pct) %></strong></span><% end %>
+    </div>
+
+    <% if picture.bye_out_of_reach %>
+      <p class="text-sm text-gray-600 mb-3">You're in, but the bye is out of reach.</p>
+    <% end %>
+
+    <% if picture.clinch_if.any? || picture.out_if.any? || picture.win_out %>
+      <div class="text-sm mb-3 space-y-2">
+        <p class="font-semibold">Week <%= picture.week %>: what needs to happen<%= " for the bye" if picture.target == :bye %></p>
+        <% if picture.clinch_if.any? %>
+          <div>
+            <p class="text-emerald-700">You clinch <%= goal %> if any of these happen:</p>
+            <ul class="list-disc pl-5"><% picture.clinch_if.each do |line| %><li><%= line.join(" and ") %></li><% end %></ul>
+          </div>
+        <% else %>
+          <p class="text-gray-600">You can't clinch <%= goal %> this week.</p>
+        <% end %>
+        <% if picture.out_if.any? %>
+          <div>
+            <p class="text-red-600">You're out of <%= goal == "the bye" ? "bye contention" : "the playoffs" %> if:</p>
+            <ul class="list-disc pl-5"><% picture.out_if.each do |line| %><li><%= line.join(" and ") %></li><% end %></ul>
+          </div>
+        <% end %>
+        <% if picture.win_out %>
+          <p class="text-gray-700"><%= { in: "Win out and #{goal == "the bye" ? "the bye is yours" : "you're in"}.",
+                                         likely: "Win out and you're in unless it comes down to points for.",
+                                         needs_help: "Even winning out, you need help." }[picture.win_out] %></p>
+        <% end %>
+      </div>
+    <% elsif picture.status == :alive && picture.weeks_left.positive? %>
+      <p class="text-sm text-gray-500 mb-3">Clinch scenarios show up in the last couple of weeks.</p>
+    <% end %>
+
+    <details class="text-sm">
+      <summary class="cursor-pointer text-gray-500">Everyone's odds</summary>
+      <table class="w-full mt-1">
+        <thead><tr class="text-left text-gray-500"><th>Team</th><th class="text-right">Playoffs</th><% if picture.byes.positive? %><th class="text-right">Bye</th><% end %></tr></thead>
+        <tbody>
+          <% picture.odds.each do |o| %>
+            <tr class="<%= "font-semibold bg-emerald-50" if o.team.mine %>">
+              <td><%= o.team.display_name %></td>
+              <td class="text-right"><%= pct.(o.playoff_pct) %></td>
+              <% if picture.byes.positive? %><td class="text-right"><%= pct.(o.bye_pct) %></td><% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+      <p class="text-xs text-gray-400 mt-1">Odds simulate the rest of the season from each team's scoring so far. Seeding: wins, then points for.</p>
+    </details>
+  </div>
+<% end %>

@@ -5,6 +5,9 @@
 <%= turbo_stream_from @league, :standings %>
 <div class="mb-4"><%= render "leagues/scoreboard", league: @league %></div>
 <div class="grid gap-4 md:grid-cols-2">
-  <%= render "leagues/standings", league: @league %>
+  <div class="space-y-4">
+    <%= render "leagues/standings", league: @league %>
+    <%= render "leagues/playoffs", league: @league %>
+  </div>
   <%= render "leagues/roster", team: @my_team %>
 </div>
