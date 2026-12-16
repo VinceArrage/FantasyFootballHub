@@ -32,7 +32,7 @@ gem "solid_cable"
 gem "bootsnap", require: false
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
-gem "faraday", "~> 2.12"
+gem "faraday", "~> 2.16"
 gem "faraday-retry", "~> 2.2"
 
 group :development, :test do
